@@ -2,6 +2,10 @@ package es.upm.grise.order;
 
 import java.util.ArrayList;
 
+import es.upm.grise.order.exceptions.CannotAddItemsToPlacedOrderException;
+import es.upm.grise.order.exceptions.IncorrectItemException;
+import es.upm.grise.order.exceptions.NonExistingItemException;
+
 public class Order {
 
 	private ArrayList<Item> items;
@@ -11,19 +15,66 @@ public class Order {
 	 * Constructor
 	 */
 
-	public Order() {}
+	public Order() {
+		this.items = new ArrayList<Item>();
+		this.status = null;
+	}
 
 	/*
-	 * Method to code/test
+	 * Adds an item to the order. An item with the same product (same id) is
+	 * merged into the existing one: its quantity is added and the highest price is kept.
 	 */
 
-	public void addItem(Item item) {}
+	public void addItem(Item item) throws CannotAddItemsToPlacedOrderException, IncorrectItemException {
+		if (status == Status.PLACED) {
+			throw new CannotAddItemsToPlacedOrderException();
+		}
+		if (item.getPrice() < 0) {
+			throw new IncorrectItemException();
+		}
+		if (item.getQuantity() <= 0) {
+			throw new IncorrectItemException();
+		}
+
+		Item existing = findItem(item);
+		if (existing != null) {
+			existing.setQuantity(existing.getQuantity() + item.getQuantity());
+			if (item.getPrice() > existing.getPrice()) {
+				existing.setPrice(item.getPrice());
+			}
+		} else {
+			items.add(item);
+		}
+		status = Status.UNCONFIRMED;
+	}
 
 	/*
-	 * Method to code/test
+	 * Removes an item from the order. If no items remain, the status becomes null.
 	 */
 
-	public void removeItem(Item item) {}
+	public void removeItem(Item item) throws NonExistingItemException {
+		Item existing = findItem(item);
+		if (existing == null) {
+			throw new NonExistingItemException();
+		}
+		items.remove(existing);
+		if (items.isEmpty()) {
+			status = null;
+		}
+	}
+
+	/*
+	 * Returns the item in the order with the same product id, or null
+	 */
+
+	private Item findItem(Item item) {
+		for (Item current : items) {
+			if (current.getProduct().getId() == item.getProduct().getId()) {
+				return current;
+			}
+		}
+		return null;
+	}
 
 	/*
 	 * Others getters and setters
